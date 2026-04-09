@@ -34,13 +34,14 @@ public class BinaryTree<T> implements BinaryTreeInterface<T>
         privateSetTree(rootData, (BinaryTree<T>) leftTree, (BinaryTree<T>) rightTree);
     } // end setTree
 
-    private void privateSetTree(T rootData,
-            BinaryTree<T> leftTree, BinaryTree<T> rightTree) {
+    private void privateSetTree(T rootData, BinaryTree<T> leftTree, BinaryTree<T> rightTree) {
         root = new BinaryNode<T>(rootData);
 
         if ((leftTree != null) && !leftTree.isEmpty()) {
             root.setLeftChild(leftTree.root);
             // ADD CODE TO SET THE PARENT AND THREAD OF THE LEFT CHILD
+            leftTree.root.setParent(root);
+            leftTree.root.linkSubtreeThreadOut(root);
         }
 
         if ((rightTree != null) && !rightTree.isEmpty()) {
@@ -51,17 +52,14 @@ public class BinaryTree<T> implements BinaryTreeInterface<T>
             }
             // ADD CODE TO SET THE PARENT OF THE RiGHT CHILD
             // SET THE THREAD OUT OF THE ROOT
+            root.getRightChild().setParent(root);
+            BinaryNode<T> threadTarget = root.getRightChild().getLeftmostInSubtree();
+            root.setThread(threadTarget);
 
         } // end if
 
-        if ((leftTree != null) && (this != leftTree)) {
-            leftTree.clear();
-        }
-
-        if ((rightTree != null) && (this != rightTree)) {
-            rightTree.clear();
-        }
-
+        if ((leftTree != null) && (this != leftTree)) { leftTree.clear(); }
+        if ((rightTree != null) && (this != rightTree)) { rightTree.clear(); }
     } // end privateSetTree
 
     public T getRootData() {
@@ -124,49 +122,43 @@ public class BinaryTree<T> implements BinaryTreeInterface<T>
 
 //      The inorder Iterator that uses the stack will be replaced
 //      by one that uses threads
-    private class InorderIterator implements Iterator<T> {
+   private class InorderIterator implements Iterator<T> {
 
-        private Stack<BinaryNode<T>> nodeStack;
+        // private Stack<BinaryNode<T>> nodeStack; // took out stack
         private BinaryNode<T> currentNode;
 
         public InorderIterator() {
-            nodeStack = new Stack<BinaryNode<T>>();
-            currentNode = root;
-        } // end default constructor
+            // nodeStack = new Stack<BinaryNode<T>>();
+            if (root != null) {
+                currentNode = root.getLeftmostInSubtree(); // start at the bottom left
+            } else {
+                currentNode = null;
+            }
+        } 
 
         public boolean hasNext() {
-            return !nodeStack.isEmpty() || (currentNode != null);
-        } // end hasNext
+            if (currentNode != null) {
+                return true;
+            } else {
+                return false;
+            }
+        } 
 
         public T next() {
-            BinaryNode<T> nextNode = null;
-
-            // Find leftmost node with no left child
-            while (currentNode != null) {
-                nodeStack.push(currentNode);
-                currentNode = currentNode.getLeftChild();
-            } // end while
-
-            // Get leftmost node, then move to its right subtree
-            if (!nodeStack.isEmpty()) {
-                nextNode = nodeStack.pop();
-                assert nextNode != null; // Since nodeStack was not empty
-                // before the pop
-                currentNode = nextNode.getRightChild();
-            } else {
+            // crash if empty
+            if (currentNode == null) {
                 throw new NoSuchElementException();
             }
-
-            return nextNode.getData();
-        } // end next
-
+            
+            T myTempData = currentNode.getData();
+            currentNode = currentNode.getThread();
+            return myTempData;
+        } 
         public void remove() {
             throw new UnsupportedOperationException();
-        } // end remove
-
+        }
     } // end InorderIterator
 
-    
     /* Create an inorder iterator.
      * @return The iterator.
      */

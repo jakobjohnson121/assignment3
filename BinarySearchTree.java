@@ -76,63 +76,66 @@ public class BinarySearchTree<T extends Comparable<? super T>>
     /** Adds newEntry to the nonempty subtree rooted at rootNode. (non-recursive).
         @param newEntry An item to add to the search tree.
      */
-    private T addEntry(T newEntry)
-    {
+    private T addEntry(T newEntry) {
         BinaryNode<T> currentNode = getRootNode();
         assert currentNode != null; 
 
         T result = null;
         boolean found = false;
         
-        while (!found)
-        {
+        while (found == false) {
             T currentEntry = currentNode.getData();
             int comparison = newEntry.compareTo(currentEntry);
             
-            if (comparison == 0)
-            { // newEntry matches currentEntry;
-                // return and replace currentEntry
+            if (comparison == 0) { 
                 found = true;
                 result = currentEntry;
                 currentNode.setData(newEntry);
             }
-            else if (comparison < 0)
-            {
-                if (currentNode.hasLeftChild())
-                    currentNode = currentNode.getLeftChild();
-                else
-                {
+            else if (comparison < 0) {
+                if (currentNode.hasLeftChild()) {
+                    currentNode = currentNode.getLeftChild(); // move down
+                }
+                else {
                     // Add node on the left side
                     found = true;
-                    
                     // CHANGE THIS TO SET PARENT POINTERS AND FIX UP THREADS
-                    currentNode.setLeftChild(new BinaryNode<T>(newEntry));
-
-                } // end if
+                    BinaryNode<T> myNewNode = new BinaryNode<T>(newEntry);
+                    myNewNode.setParent(currentNode);
+                    myNewNode.setThread(currentNode);
+                    currentNode.setLeftChild(myNewNode);
+                    BinaryNode<T> p = currentNode.getParent();
+                    BinaryNode<T> c = currentNode;
+                    while (p != null && p.getLeftChild() == c) {
+                        c = p;
+                        p = p.getParent();
+                    }
+                    if (p != null) {
+                        p.setThread(myNewNode);
+                    }
+                } 
             }
-            else
-            {
+            else {
                 assert comparison > 0;
-                if (currentNode.hasRightChild())
-                    currentNode = currentNode.getRightChild();
-                else
-                {
+                if (currentNode.hasRightChild()) {
+                    currentNode = currentNode.getRightChild(); // move down
+                } 
+                else {
                     // Add node on the right side
                     found = true;
                     
                     // CHANGE THIS TO SET PARENT POINTERS AND FIX UP THREADS
-                    currentNode.setRightChild(new BinaryNode<T>(newEntry));
-                    
-                } // end if
-            } // end if
-        } // end while
+                    BinaryNode<T> myNewNode = new BinaryNode<T>(newEntry);
+                    myNewNode.setParent(currentNode);
+                    myNewNode.setThread(currentNode.getThread());
+                    currentNode.setThread(myNewNode);
+                    currentNode.setRightChild(myNewNode);
+                } 
+            } 
+        } 
         
-    return result;
-    } // end addEntry
-  
-    
-    
-    
+        return result;
+    } //end addEntry
     
     /** Removes entry from the search tree (non-recursive).
      * @return The item if found, otherwise return null.
@@ -231,41 +234,50 @@ public class BinarySearchTree<T extends Comparable<? super T>>
     
 
     // Remove this node directly, it has at most 1 child
-    private void removeNode(BinaryNode<T> nodeToRemove,
-                            BinaryNode<T> parentNode)
-    {
+    private void removeNode(BinaryNode<T> nodeToRemove, BinaryNode<T> parentNode) {
         BinaryNode<T> childNode;
 
-        if (nodeToRemove.hasLeftChild())
-        {
+        if (nodeToRemove.hasLeftChild()) {
             childNode = nodeToRemove.getLeftChild();
-        }
-        else
-        {
+        } else {
             childNode = nodeToRemove.getRightChild();
         }
             
-        // Assertion: If nodeToRemove is a leaf, childNode is null
-        assert (nodeToRemove.isLeaf() && childNode == null) ||
-                !nodeToRemove.isLeaf();
-        
-        if (nodeToRemove == getRootNode())
-        {
-            setRootNode(childNode);
+        // We have to fix the thread before we actually delete the node!!!
+        BinaryNode<T> pred = null;
+        if (nodeToRemove.hasLeftChild() == true) {
+            pred = nodeToRemove.getLeftChild();
+            while (pred.hasRightChild() == true) {
+                pred = pred.getRightChild();
+            }
+        } else {
+            BinaryNode<T> p = nodeToRemove.getParent();
+            BinaryNode<T> c = nodeToRemove;
+            while (p != null && p.getLeftChild() == c) {
+                c = p;
+                p = p.getParent();
+            }
+            pred = p;
         }
-        else if (parentNode.getLeftChild() == nodeToRemove)
-        {
-            parentNode.setLeftChild(childNode);
-        }
-        else
-        {
-            parentNode.setRightChild(childNode);
-        }
-            
-    } // end removeNode
 
-    
-    
+        if (pred != null) {
+            pred.setThread(nodeToRemove.getThread()); // bypass the deleted node
+        }
+        
+        // okay now do the actual deleting stuff
+        if (nodeToRemove == getRootNode()) {
+            setRootNode(childNode);
+            if (childNode != null) { childNode.setParent(null); }
+        }
+        else if (parentNode.getLeftChild() == nodeToRemove) {
+            parentNode.setLeftChild(childNode);
+            if (childNode != null) { childNode.setParent(parentNode); }
+        }
+        else {
+            parentNode.setRightChild(childNode);
+            if (childNode != null) { childNode.setParent(parentNode); }
+        }            
+    } //end removeNode
     
     private class NodePair
     {

@@ -12,6 +12,8 @@ class BinaryNode<T> {
     private BinaryNode<T> rightChild;
     // ADD PRIVATE VARIABLEs TO HOLD A PRARENT REFERENCE 
     // AND A THREAD REFERENCE HERE
+    private BinaryNode<T> parent;
+    private BinaryNode<T> thread;
 
     public BinaryNode() {
         this(null); // Call next constructor
@@ -23,16 +25,24 @@ class BinaryNode<T> {
 
     public BinaryNode(T dataPortion, BinaryNode<T> newLeftChild,
             BinaryNode<T> newRightChild) {
-        // MODIFY THIS CONSTRUCTOR
+        this(dataPortion, newLeftChild, newRightChild, null, null);
         data = dataPortion;
         leftChild = newLeftChild;
         rightChild = newRightChild;
     } // end constructor
 
     // ADD TWO MORE CONSTRUCTORS
+    public BinaryNode(T dataPortion, BinaryNode<T> newLeftChild, BinaryNode<T> newRightChild, BinaryNode<T> theParent) {
+        this(dataPortion, newLeftChild, newRightChild, theParent, null);
+    }
 
-    
-    
+    public BinaryNode(T dataPortion, BinaryNode<T> newLeftChild, BinaryNode<T> newRightChild, BinaryNode<T> theParent, BinaryNode<T> theThread) {
+        data = dataPortion;
+        leftChild = newLeftChild;
+        rightChild = newRightChild;
+        parent = theParent;
+        thread = theThread;
+    }
     
     /**
      * Retrieves the data portion of this node.
@@ -172,10 +182,22 @@ class BinaryNode<T> {
     } // end copy
 
     // ADD IN ANOTHER COPY THAT TAKES A PARENT REFERENCE
-    
-    // ADD IN ACCESSORS FOR THE PARENT REFERENCE
-    // AND THREAD REFERENCE
-
-
-        
+    public BinaryNode<T> copy(BinaryNode<T> theParentNode) {
+        BinaryNode<T> newRoot = new BinaryNode<T>(data);
+        newRoot.setParent(theParentNode);
+        // ADD IN ACCESSORS FOR THE PARENT REFERENCE
+        // AND THREAD REFERENCE
+        if (leftChild != null) {
+            BinaryNode<T> tempLeft = leftChild.copy(newRoot);
+            newRoot.setLeftChild(tempLeft);
+            newRoot.getLeftChild().linkSubtreeThreadOut(newRoot);
+        }
+        if (rightChild != null) {
+            BinaryNode<T> tempRight = rightChild.copy(newRoot);
+            newRoot.setRightChild(tempRight);
+            BinaryNode<T> targetNode = newRoot.getRightChild().getLeftmostInSubtree();
+            newRoot.setThread(targetNode);
+        }
+        return newRoot;
+    }      
 } // end BinaryNode

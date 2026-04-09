@@ -17,7 +17,11 @@ public class Identifiers
         
         BinarySearchTree<String> unique = getPossibleIds(fileName);
         
-        // ADD CODE HERE FOR PRINTING THE IDENTIFIERS
+        Iterator<String> myIter = unique.getInorderIterator();
+        while(myIter.hasNext() == true)
+        {
+            System.out.println(myIter.next());
+        }
     }
    
     /**
@@ -35,7 +39,21 @@ public class Identifiers
         {
             input = new Scanner(new File(theFileName ) );
 
-            //ADD CODE TO READ THE FILE AND CONSTRUCT THE BINARY SEARCH TREE
+            String delims = " \t\n\r#@!{}+-*/;=";
+            
+            while(input.hasNextLine() == true)
+            {
+                String myLine = input.nextLine();
+                // System.out.println("testing line " + myLine); 
+                
+                StringTokenizer st = new StringTokenizer(myLine, delims);
+                // add to tree
+                while(st.hasMoreTokens() == true)
+                {
+                    String tempTok = st.nextToken();
+                    possible.add(tempTok);
+                }
+            }
         }
         catch(IOException e)
         {
